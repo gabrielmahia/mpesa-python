@@ -42,10 +42,17 @@ def phone(value: str, field: str = "phone_number") -> str:
 def amount(value: int | float, field: str = "amount") -> int:
     """Validate and normalise an M-Pesa amount (must be a positive integer in KES)."""
     try:
+        if isinstance(value, bool):
+            raise TypeError
         amt = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValidationError(
             f"Invalid {field}: must be a number, got {value!r}",
+            code="INVALID_AMOUNT",
+        ) from None
+    if not isinstance(value, str) and amt != value:   # 99.99 used to become 99 without a word
+        raise ValidationError(
+            f"Invalid {field}: M-Pesa takes whole shillings only, got {value!r}. Round it yourself first.",
             code="INVALID_AMOUNT",
         )
     if amt <= 0:
