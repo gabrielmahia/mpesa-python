@@ -59,8 +59,13 @@ class TestAmountValidator:
     def test_valid_integer(self):
         assert amount(500) == 500
 
-    def test_valid_float_truncates(self):
-        assert amount(99.99) == 99  # M-Pesa requires integer KES
+    def test_whole_float_is_accepted(self):
+        assert amount(100.0) == 100
+
+    @pytest.mark.parametrize("value", [99.99, 1.6, float("inf"), float("nan"), True])
+    def test_anything_but_a_whole_number_is_refused_not_rounded(self, value):
+        with pytest.raises(ValidationError):
+            amount(value)
 
     def test_rejects_zero(self):
         with pytest.raises(ValidationError) as exc_info:
